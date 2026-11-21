@@ -1,7 +1,7 @@
 {
   "name": "il-consumer-agent",
   "description": "AI customer-service agent for Israelis: knows major Israeli companies, consumer rights and contact channels, drafts and tracks requests, learns from every reply",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "private": true,
   "scripts": {
@@ -10,6 +10,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
+    "validate:data": "node scripts/validate-companies.ts",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"
   },

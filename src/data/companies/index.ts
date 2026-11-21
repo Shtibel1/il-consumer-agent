@@ -1,4 +1,5 @@
 import type { Company } from '../../types';
+import { defineCompany } from './validate';
 
 import cellcomData from './cellcom.json';
 import partnerData from './partner.json';
@@ -12,19 +13,25 @@ import leumiData from './leumi.json';
 import harelData from './harel.json';
 import migdalData from './migdal.json';
 
-export const companies: Company[] = [
-  cellcomData as unknown as Company,
-  partnerData as unknown as Company,
-  hotData as unknown as Company,
-  yesData as unknown as Company,
-  bezeqData as unknown as Company,
-  pelephoneData as unknown as Company,
-  iecData as unknown as Company,
-  hapoalimData as unknown as Company,
-  leumiData as unknown as Company,
-  harelData as unknown as Company,
-  migdalData as unknown as Company,
+/**
+ * Raw JSON entries in display order. Add new company files here; every entry
+ * is validated by `defineCompany` (and the knowledge-base test suite).
+ */
+export const rawCompanyData: readonly unknown[] = [
+  cellcomData,
+  partnerData,
+  hotData,
+  yesData,
+  bezeqData,
+  pelephoneData,
+  iecData,
+  hapoalimData,
+  leumiData,
+  harelData,
+  migdalData,
 ];
+
+export const companies: Company[] = rawCompanyData.map(data => defineCompany(data));
 
 export function getCompanyById(id: string): Company | undefined {
   return companies.find(c => c.id === id);

@@ -93,19 +93,27 @@ Add your company to `src/data/companies/index.ts`:
 ```typescript
 import newCompanyData from './new-company.json';
 
-export const companies: Company[] = [
+export const rawCompanyData: readonly unknown[] = [
   // ... existing companies
-  newCompanyData as unknown as Company,
+  newCompanyData,
 ];
 ```
 
-### Step 4: Test
+Every entry is validated at load time by `defineCompany`, so a broken file fails fast instead of rendering half-broken data.
 
-Run the test suite to ensure nothing is broken:
+### Step 4: Validate and Test
+
+Check your file against the knowledge-base rules, then run the test suite:
 
 ```bash
-npm test
+npm run validate:data   # schema + data rules, with path-addressed errors
+npm test                # also fails if a JSON file isn't registered in index.ts
 ```
+
+The validator (`src/data/companies/validate.ts`) enforces:
+
+- **Errors (fail CI):** an `https://` `sourceUrl` on every channel, escalation step, SLA and right; known `industry` / channel `type` / `scenario` values; channel values that match their type (Israeli phone/fax numbers, emails, `https://wa.me/...` links, https web forms); escalation levels numbered 1..n with at least one channel each; positive whole-day SLAs where resolution ≥ response, one per scenario; Hebrew text in `*He` fields; stats rates between 0 and 1; a real, non-future `lastUpdated` date; a kebab-case `id` matching the file name and unique across companies.
+- **Warnings:** unverified data without `notes`, missing SLAs for core scenarios, escalation levels faster than the level below, and keywords that are another company's brand name (they misroute the classifier). Use `npm run validate:data -- --strict` to treat warnings as errors.
 
 ### Step 5: Submit PR
 
@@ -186,7 +194,7 @@ When reporting issues:
 1. Fork the repository
 2. Create a feature branch
 3. Make your changes
-4. Run tests (`npm test`)
+4. Run `npm run validate:data` and `npm test`
 5. Submit PR with clear description
 6. Wait for review
 

@@ -118,6 +118,7 @@ npm run preview
 
 ```bash
 npm test
+npm run validate:data   # check the company knowledge base
 ```
 
 ## 📋 Features
@@ -140,6 +141,8 @@ Each company entry includes:
 - SLA information
 - Regulator details
 - Source URLs for verification
+
+Every entry is checked by a runtime validator (`npm run validate:data`, also run in CI and on app load): required `https://` sources for every fact, valid channel types and Israeli phone/fax formats, sequential escalation ladders, coherent SLAs (resolution ≥ response), Hebrew text in `*He` fields, and unique ids. Problems are reported with precise paths such as `cellcom.contactChannels[2].sourceUrl`.
 
 ### 📝 Request Lifecycle
 
@@ -190,7 +193,8 @@ We welcome contributions! The most impactful way to help is by improving the com
 2. Follow the schema in existing company files
 3. **Important**: Include `sourceUrl` for every piece of information
 4. Mark unverified information with `"verified": false`
-5. Submit a PR with evidence of your sources
+5. Run `npm run validate:data` and fix any reported errors
+6. Submit a PR with evidence of your sources
 
 ### Company JSON Structure
 
@@ -220,7 +224,7 @@ We welcome contributions! The most impactful way to help is by improving the com
 
 1. **Never invent contact details** - all data must have sources
 2. **Keep it bilingual** - Hebrew content for users, English for developers
-3. **Test your changes** - `npm test` must pass
+3. **Test your changes** - `npm test` and `npm run validate:data` must pass
 4. **Follow existing patterns** - consistency is key
 
 ## 🗺️ Roadmap
@@ -232,6 +236,7 @@ We welcome contributions! The most impactful way to help is by improving the com
 - [x] Hebrew RTL UI
 - [x] 11 major companies
 - [x] Persistent, de-duplicated learning loop
+- [x] Validated company knowledge base (schema + sourcing rules in CI)
 
 ### Phase 2: Real Integration
 - [ ] **Real sending with consent** - Actually send requests via email/fax
