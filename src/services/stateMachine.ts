@@ -6,6 +6,12 @@ import type {
 } from '../types';
 import { addDays, isAfter, parseISO, formatISO } from 'date-fns';
 import { getSlaInfo } from './draftGenerator';
+import {
+  clampEscalationLevel,
+  describeBestChannel,
+  getCurrentStep,
+  getEscalationOutlook,
+} from './escalation';
 
 export const statusTransitions: StatusTransition[] = [
   { from: 'draft', to: 'sent', action: 'Send Request', actionHe: 'שליחת בקשה' },
@@ -32,7 +38,8 @@ export function canTransition(from: RequestStatus, to: RequestStatus): boolean {
 export function transitionRequest(
   request: Request, 
   newStatus: RequestStatus,
-  notes?: string
+  notes?: string,
+  nowDate: Date = new Date()
 ): Request {
   if (!canTransition(request.status, newStatus)) {
     throw new Error(
@@ -40,7 +47,7 @@ export function transitionRequest(
     );
   }
   
-  const now = formatISO(new Date());
+  const now = formatISO(nowDate);
   const updatedRequest: Request = {
     ...request,
     status: newStatus,
@@ -57,13 +64,27 @@ export function transitionRequest(
     const sla = getSlaInfo(request.companyId, request.scenario);
     if (sla) {
       updatedRequest.slaDeadline = formatISO(
-        addDays(new Date(), sla.maxResponseDays)
+        addDays(nowDate, sla.maxResponseDays)
       );
     }
   }
   
   if (newStatus === 'escalated') {
-    updatedRequest.currentEscalationLevel = request.currentEscalationLevel + 1;
+    // Never climb past the top of the company's ladder (usually the regulator).
+    updatedRequest.currentEscalationLevel = clampEscalationLevel(
+      request.companyId,
+      request.currentEscalationLevel + 1
+    );
+    // The old deadline belonged to the previous step; a new one starts when
+    // the escalation is actually sent.
+    updatedRequest.slaDeadline = undefined;
+  }
+
+  if (request.status === 'escalated' && newStatus === 'awaiting_reply') {
+    const step = getCurrentStep(updatedRequest);
+    if (step) {
+      updatedRequest.slaDeadline = formatISO(addDays(nowDate, step.typicalResponseDays));
+    }
   }
   
   return updatedRequest;
@@ -101,7 +122,7 @@ export function addReplyToRequest(
   };
 }
 
-export function isSlaBreach(request: Request): boolean {
+export function isSlaBreach(request: Request, now: Date = new Date()): boolean {
   if (!request.slaDeadline) return false;
   if (request.status === 'resolved' || 
       request.status === 'verified' || 
@@ -109,27 +130,64 @@ export function isSlaBreach(request: Request): boolean {
     return false;
   }
   
-  return isAfter(new Date(), parseISO(request.slaDeadline));
+  return isAfter(now, parseISO(request.slaDeadline));
 }
 
-export function getSuggestedEscalation(request: Request): {
+export interface EscalationSuggestion {
   reason: string;
   reasonHe: string;
   suggestedAction: string;
   suggestedActionHe: string;
-} | null {
+}
+
+function nextStepAction(request: Request, now: Date): Pick<EscalationSuggestion, 'suggestedAction' | 'suggestedActionHe'> {
+  const outlook = getEscalationOutlook(request, now);
+  if (outlook.kind === 'next') {
+    const { step, level } = outlook.plan;
+    const via = describeBestChannel(outlook.plan);
+    return {
+      suggestedAction: `Escalate to ${step.name} (level ${level})${via?.en ?? ''}`,
+      suggestedActionHe: `הסלמה ל${step.nameHe} (רמה ${level})${via?.he ?? ''}`,
+    };
+  }
+  if (outlook.kind === 'exhausted') {
+    return {
+      suggestedAction: `All escalation steps are used; follow up on the complaint with ${outlook.regulator.name}: ${outlook.regulator.complaintUrl}`,
+      suggestedActionHe: `כל שלבי ההסלמה נוצלו; המשך מעקב מול ${outlook.regulator.nameHe}: ${outlook.regulator.complaintUrl}`,
+    };
+  }
+  return {
+    suggestedAction: `Escalate to level ${request.currentEscalationLevel + 1}`,
+    suggestedActionHe: `הסלמה לרמה ${request.currentEscalationLevel + 1}`,
+  };
+}
+
+export function getSuggestedEscalation(request: Request, now: Date = new Date()): EscalationSuggestion | null {
   if (request.status === 'resolved' || 
       request.status === 'verified' || 
-      request.status === 'closed') {
+      request.status === 'closed' ||
+      request.status === 'draft') {
     return null;
   }
+
+  if (request.status === 'escalated') {
+    const step = getCurrentStep(request);
+    if (!step) return null;
+    const outlook = getEscalationOutlook({ ...request, currentEscalationLevel: request.currentEscalationLevel - 1 }, now);
+    const via = outlook.kind === 'next' ? describeBestChannel(outlook.plan) : null;
+    return {
+      reason: 'Escalation decided but not sent yet',
+      reasonHe: 'הוחלט על הסלמה אך היא טרם נשלחה',
+      suggestedAction: `Send the escalation to ${step.name}${via?.en ?? ''}`,
+      suggestedActionHe: `שליחת ההסלמה ל${step.nameHe}${via?.he ?? ''}`,
+    };
+  }
   
-  if (isSlaBreach(request)) {
+  if (isSlaBreach(request, now)) {
     return {
       reason: 'SLA deadline has passed without resolution',
       reasonHe: 'עבר מועד ה-SLA ללא פתרון',
-      suggestedAction: `Escalate to level ${request.currentEscalationLevel + 1}`,
-      suggestedActionHe: `הסלמה לרמה ${request.currentEscalationLevel + 1}`,
+      ...nextStepAction(request, now),
     };
   }
   
@@ -138,8 +196,7 @@ export function getSuggestedEscalation(request: Request): {
     return {
       reason: 'Request was rejected by the company',
       reasonHe: 'הבקשה נדחתה על ידי החברה',
-      suggestedAction: 'Escalate to next level or file regulatory complaint',
-      suggestedActionHe: 'הסלמה לרמה הבאה או הגשת תלונה לרגולטור',
+      ...nextStepAction(request, now),
     };
   }
   

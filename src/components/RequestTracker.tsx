@@ -7,6 +7,7 @@ import {
   isSlaBreach,
   getSuggestedEscalation 
 } from '../services/stateMachine';
+import { getCurrentStep } from '../services/escalation';
 import { scenarios } from '../data/scenarios';
 import { formatDistanceToNow, parseISO, format } from 'date-fns';
 import { he } from 'date-fns/locale';
@@ -177,6 +178,7 @@ function RequestDetail({
   const statusInfo = getStatusDisplayInfo(request.status);
   const transitions = getAvailableTransitions(request.status);
   const escalation = getSuggestedEscalation(request);
+  const currentStep = getCurrentStep(request);
   const breach = isSlaBreach(request);
   
   return (
@@ -192,6 +194,7 @@ function RequestDetail({
             {request.currentEscalationLevel > 0 && (
               <span className="badge badge-orange">
                 רמת הסלמה {request.currentEscalationLevel}
+                {currentStep && <> · {currentStep.nameHe}</>}
               </span>
             )}
           </div>

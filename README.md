@@ -237,6 +237,7 @@ We welcome contributions! The most impactful way to help is by improving the com
 - [x] 11 major companies
 - [x] Persistent, de-duplicated learning loop
 - [x] Validated company knowledge base (schema + sourcing rules in CI)
+- [x] Ladder-aware escalation planner (next step, best channel, per-step SLA)
 
 ### Phase 2: Real Integration
 - [ ] **Real sending with consent** - Actually send requests via email/fax

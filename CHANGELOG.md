@@ -4,6 +4,34 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-17
+
+### Added
+- **Escalation planner** (`src/services/escalation.ts`) that works on each
+  company's real escalation ladder: current and next step, ladder-exhausted
+  detection, channel ranking (verified first, then written channels such as
+  email, web form and fax before chat and phone, so every escalation leaves a
+  paper trail) and the expected reply date from the step's
+  `typicalResponseDays`.
+- The request detail view shows which ladder step is handling the case.
+
+### Changed
+- Escalation suggestions now name the actual next step and its best channel,
+  e.g. "הסלמה לנציב פניות הציבור (רמה 2) דרך מייל: ombudsman@hot.net.il",
+  and point to the regulator's complaint page once every step is used.
+- A request in `escalated` status gets a "send the pending escalation"
+  reminder instead of another "escalate" suggestion.
+- `transitionRequest`, `isSlaBreach` and `getSuggestedEscalation` take an
+  optional clock (`now`) for deterministic tests.
+
+### Fixed
+- Escalating no longer climbs past the top of the company's ladder (it used to
+  produce levels with no matching step).
+- The SLA deadline is reset per escalation step: escalating clears the old,
+  already-breached deadline and sending the escalation starts a new one from
+  that step's typical response time. Before, an escalated request stayed
+  "overdue" forever and kept asking to be escalated again.
+
 ## [0.2.0] - 2026-11-21
 
 ### Added
