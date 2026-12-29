@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-29
+
+### Added
+- **Local backup and restore** in the request tracker: download all requests
+  (including drafts, replies, status history and SLA deadlines) and learned
+  outcomes as a versioned JSON file, and restore them in the same or another
+  browser. Everything stays on the user's device.
+- Strict, all-or-nothing validation of imported backups, with the exact path of
+  any invalid field, and a preview before restoring.
+- Non-destructive, idempotent merge: new requests are added, the most recently
+  updated version of an existing request wins, and learning keeps one outcome
+  per request. If browser storage fails, the restore is rolled back.
+
 ## [0.3.0] - 2026-12-17
 
 ### Added
@@ -67,3 +80,8 @@ All notable changes to this project are documented here. The format follows
   companies.
 - Persistent, de-duplicated learning loop (`localStorage`, one vote per case,
   validated on load).
+
+[0.4.0]: https://github.com/Shtibel1/il-consumer-agent/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/Shtibel1/il-consumer-agent/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/Shtibel1/il-consumer-agent/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/Shtibel1/il-consumer-agent/releases/tag/v0.1.0

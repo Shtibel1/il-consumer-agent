@@ -170,6 +170,17 @@ stateDiagram-v2
 - **חיוב שגוי** - Wrong/duplicate charges
 - **תקלה שלא טופלה** - Unresolved technical faults
 
+### 💾 Backup and Restore
+
+Requests and learned outcomes are stored only in your browser. The request tracker has a **גיבוי ושחזור** (backup and restore) panel:
+
+- **הורדת גיבוי** downloads a versioned JSON backup containing every request, its drafts, replies, status history and SLA deadline, plus the learning data.
+- **שחזור מקובץ גיבוי** validates the whole file and shows a preview. Nothing changes until you confirm.
+- Restoring merges without deleting local requests: new requests are added, and when the same request exists in both places the most recently updated version wins (the local version wins a tie). Importing the same file again makes no further changes, and learning still counts one outcome per request.
+- An invalid file (up to 10 MB) is rejected as a whole. If browser storage runs out of space, the restore is rolled back.
+
+Backup files are unencrypted and contain the text of your complaints, so store them somewhere safe. The files are never uploaded by the app.
+
 ### 📊 Learning Loop
 
 Every resolved case contributes to:
@@ -238,6 +249,7 @@ We welcome contributions! The most impactful way to help is by improving the com
 - [x] Persistent, de-duplicated learning loop
 - [x] Validated company knowledge base (schema + sourcing rules in CI)
 - [x] Ladder-aware escalation planner (next step, best channel, per-step SLA)
+- [x] Local backup and restore of requests and learning data
 
 ### Phase 2: Real Integration
 - [ ] **Real sending with consent** - Actually send requests via email/fax

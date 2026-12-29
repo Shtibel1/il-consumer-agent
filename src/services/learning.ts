@@ -19,6 +19,8 @@ import { formatISO, startOfDay, isToday, parseISO } from 'date-fns';
 export interface LearningStorage {
   load(): LearningEntry[];
   save(entries: LearningEntry[]): void;
+  /** Persist or throw, used when restoring a backup so the restore can roll back. */
+  saveStrict?(entries: LearningEntry[]): void;
 }
 
 export const LEARNING_STORAGE_KEY = 'il-consumer-agent:learning:v1';
@@ -79,6 +81,9 @@ export function createLocalStorage(
         // Quota exceeded or storage disabled: keep learning in memory only.
       }
     },
+    saveStrict(entries) {
+      store.setItem(key, JSON.stringify(entries));
+    },
   };
 }
 
@@ -118,6 +123,25 @@ export function recordOutcome(request: Request, outcome: ReplyOutcome): void {
     entry,
   ];
   storage.save(learningEntries);
+}
+
+/**
+ * Replace learning entries with an already validated, merged restore result.
+ * On failure, the previous in-memory entries are retained.
+ */
+export function setRestoredLearningEntries(entries: readonly LearningEntry[]): void {
+  const next = [...entries];
+  if (storage.saveStrict) {
+    storage.saveStrict(next);
+  } else {
+    storage.save(next);
+  }
+  learningEntries = next;
+  for (const company of companies) {
+    if (next.some(e => e.companyId === company.id)) {
+      company.stats = getCompanyStats(company.id);
+    }
+  }
 }
 
 function extractEffectiveArguments(request: Request): string[] {

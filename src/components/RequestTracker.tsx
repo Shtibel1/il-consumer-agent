@@ -12,6 +12,7 @@ import { scenarios } from '../data/scenarios';
 import { formatDistanceToNow, parseISO, format } from 'date-fns';
 import { he } from 'date-fns/locale';
 import type { Request, RequestStatus, ReplyOutcome } from '../types';
+import { BackupPanel } from './BackupPanel';
 import styles from './RequestTracker.module.css';
 
 export function RequestTracker() {
@@ -67,6 +68,8 @@ export function RequestTracker() {
     : null;
   
   return (
+    <>
+    <BackupPanel />
     <div className={styles.container}>
       <div className={styles.sidebar}>
         <div className={styles.filters}>
@@ -149,6 +152,7 @@ export function RequestTracker() {
         )}
       </div>
     </div>
+    </>
   );
 }
 
